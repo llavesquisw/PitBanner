@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PitBanner</title>
+<style>
+:root{color-scheme:dark;--bg:#12161c;--panel:#1a2029;--line:#323c4a;--text:#eef2f6;--dim:#a8b3c1;--acc:#19c8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 110px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}p{margin:0 0 12px;color:var(--dim)}
+.prev{position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:1}
+.prev span{font-size:14px;color:var(--dim)}
+iframe{color-scheme:light;display:block;width:100%;aspect-ratio:1920/141;border:0;margin:2px 0 10px;background:#4d5a4a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px;margin-top:20px}
+label{display:block;margin-bottom:14px}
+label.c{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+input[type=text],input[type=number],textarea{display:block;width:100%;margin-top:4px;padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:inherit;font:inherit}
+input[type=color]{width:46px;height:32px;padding:2px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+input[type=range]{display:block;width:100%}input{accent-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,.file{display:inline-block;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+button:hover,.file:hover{border-color:var(--dim)}button:disabled{opacity:.5;cursor:default}
+.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:2px solid var(--acc)}
+.img,.snd{margin-bottom:20px}.trim{margin-top:8px}.trim[hidden]{display:none}.trim canvas{display:block;width:100%;height:70px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:8px;cursor:pointer;touch-action:none}
+.snd button,.snd .file{margin-bottom:6px}.img p{margin-bottom:8px;font-size:14px}
+code{background:var(--panel);padding:3px 8px;border-radius:4px}
+#save{background:var(--acc);border-color:var(--acc);color:#04121a;font-weight:600}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}.top label{margin:0}select{padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:inherit;font:inherit}
+#upd{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0;padding:12px 16px;border:1px solid var(--acc);border-radius:8px}#upd[hidden]{display:none}#upd a{text-decoration:none}#ver{margin-left:auto;font-size:14px;color:var(--dim)}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line)}
+footer div{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;gap:16px;align-items:center}
+</style>
+<main>
+<div class="top"><h1>PitBanner</h1><label>Idioma / Language <select name="idioma" form="f" id="idioma"><option value="es">Español</option><option value="en">English</option></select></label></div>
+<div id="upd" hidden><span></span> <a class="file" target="_blank" rel="noopener">Ver y descargar</a></div>
+<p>En OBS, añade una fuente Navegador de 1920 x 141 con esta URL: <code id="url"></code> <button id="copy">Copiar</button></p>
+<div class="prev"><span>En pista (carrera de ejemplo)</span><iframe src="/?preview&demo" title="Vista previa en pista"></iframe>
+<span>Fuera de pista</span><iframe src="/?preview&banner" title="Vista previa fuera de pista"></iframe></div>
+<form id="f" class="cols">
+<section><h2>Tu canal</h2>
+<label>Nombre<input type="text" name="nombre" maxlength="40"></label>
+<label>Mensajes, uno por línea<textarea name="mensajes" rows="5"></textarea></label>
+<label>Segundos que dura cada mensaje<input type="number" name="segundos" min="3" max="120"></label></section>
+<section><h2>Imágenes</h2>
+<div class="img" data-k="logo"><p>Logo: sale a la izquierda del nombre. Mejor con fondo transparente.</p><label class="file">Elegir logo<input type="file" accept="image/*"></label> <button type="button">Quitar</button></div>
+<div class="img" data-k="banner"><p>Banner: ocupa toda la barra fuera de pista y tapa el nombre y los mensajes. Tamaño ideal: 1920 x 141.</p><label class="file">Elegir banner<input type="file" accept="image/*"></label> <button type="button">Quitar</button></div></section>
+<section><h2>Colores</h2>
+<label class="c"><input type="color" name="acento">Color principal</label>
+<label class="c"><input type="color" name="texto">Texto</label>
+<label class="c"><input type="color" name="fondo">Fondo</label>
+<label>Opacidad del fondo<input type="range" name="opacidad" min="0" max="100"></label></section>
+<section><h2>Qué se ve en pista</h2>
+<label class="c"><input type="checkbox" name="delante">Piloto de delante</label>
+<label class="c"><input type="checkbox" name="detras">Piloto de detrás</label>
+<label class="c"><input type="checkbox" name="ultima">Última y mejor vuelta</label>
+<label class="c"><input type="checkbox" name="restante">Vueltas o tiempo restante</label>
+<label class="c"><input type="checkbox" name="incidentes">Incidentes</label>
+<label class="c"><input type="checkbox" name="practica">Mostrar tiempos también en práctica y clasificación</label></section>
+<section><h2>Sonidos en carrera</h2>
+<div class="snd" data-k="gana"><label class="c"><input type="checkbox" name="sonidoGana">Cuando ganas una posición</label><button type="button" class="play">Probar</button> <label class="file">Elegir audio<input type="file" accept="audio/*"></label> <button type="button" class="def">Restaurar</button>
+<div class="trim" hidden><canvas width="660" height="140" aria-hidden="true"></canvas>
+<label>Empieza en <output class="os"></output><input type="range" class="rs" min="0" step="0.05"></label>
+<label>Dura <output class="ol"></output><input type="range" class="rl" min="0.2" step="0.05"></label></div></div>
+<div class="snd" data-k="pierde"><label class="c"><input type="checkbox" name="sonidoPierde">Cuando pierdes una posición</label><button type="button" class="play">Probar</button> <label class="file">Elegir audio<input type="file" accept="audio/*"></label> <button type="button" class="def">Restaurar</button>
+<div class="trim" hidden><canvas width="660" height="140" aria-hidden="true"></canvas>
+<label>Empieza en <output class="os"></output><input type="range" class="rs" min="0" step="0.05"></label>
+<label>Dura <output class="ol"></output><input type="range" class="rl" min="0.2" step="0.05"></label></div></div>
+<label>Volumen<input type="range" name="volumen" min="0" max="100"></label></section>
+</form></main>
+<footer><div><button id="save" disabled>Guardar</button><span id="st" role="status"></span><span id="ver"></span></div></footer>
+<script>
+const EN={'En OBS, añade una fuente Navegador de 1920 x 141 con esta URL:':'In OBS, add a 1920 x 141 Browser source with this URL:','Copiar':'Copy','Copiada':'Copied',
+'En pista (carrera de ejemplo)':'On track (sample race)','Fuera de pista':'Off track','Tu canal':'Your channel','Nombre':'Name','Mensajes, uno por línea':'Messages, one per line','Segundos que dura cada mensaje':'Seconds each message stays',
+'Imágenes':'Images','Logo: sale a la izquierda del nombre. Mejor con fondo transparente.':'Logo: shown left of the name. Best with a transparent background.','Elegir logo':'Choose logo','Quitar':'Remove',
+'Banner: ocupa toda la barra fuera de pista y tapa el nombre y los mensajes. Tamaño ideal: 1920 x 141.':'Banner: fills the whole bar off track and covers the name and messages. Ideal size: 1920 x 141.','Elegir banner':'Choose banner',
+'Colores':'Colours','Color principal':'Main colour','Texto':'Text','Fondo':'Background','Opacidad del fondo':'Background opacity',
+'Qué se ve en pista':'What shows on track','Piloto de delante':'Driver ahead','Piloto de detrás':'Driver behind','Última y mejor vuelta':'Last and best lap','Vueltas o tiempo restante':'Laps or time left','Incidentes':'Incidents','Mostrar tiempos también en práctica y clasificación':'Also show times in practice and qualifying',
+'Sonidos en carrera':'Race sounds','Cuando ganas una posición':'When you gain a position','Cuando pierdes una posición':'When you lose a position','Probar':'Play','Elegir audio':'Choose audio','Restaurar':'Reset','Empieza en':'Starts at','Dura':'Lasts','Volumen':'Volume',
+'Guardar':'Save','Cambios sin guardar':'Unsaved changes','Guardado. OBS se actualiza solo.':'Saved. OBS updates by itself.','No se ha podido guardar. Comprueba que el programa sigue abierto.':"Couldn't save. Check that PitBanner is still open.",
+'No se puede abrir esa imagen. Prueba con un PNG o un JPG.':"Can't open that image. Try a PNG or JPG.",'Abriendo el audio…':'Opening the audio…','No se puede abrir ese audio. Prueba con un MP3 o un WAV.':"Can't open that audio. Try an MP3 or WAV.",
+'Versión':'Version','Hay una versión nueva:':'New version available:','Ver y descargar':'View and download','twitch.tv/tu_canal':'twitch.tv/your_channel'};
+let lang='es';const t=x=>lang==='en'&&EN[x]||x;
+const seen=new WeakMap();
+const walk=root=>{
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n;n=w.nextNode();){
+    if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))continue;
+    const now=n.nodeValue.trim(), old=seen.get(n), key=old&&(now===old||now===EN[old])?old:now;
+    if(!(key in EN))continue;
+    seen.set(n,key);n.nodeValue=n.nodeValue.replace(now,()=>t(key));
+  }
+};
+const $=id=>document.getElementById(id), f=$('f'), frames=[...document.querySelectorAll('iframe')];
+const imgs={logo:null,banner:null}, changed={}; let ready=false;
+$('url').textContent=location.origin;
+$('copy').onclick=async()=>{await navigator.clipboard.writeText(location.origin);$('copy').textContent=t('Copiada')};
+function read(){
+  const c={};
+  for(const e of f.elements)if(e.name)c[e.name]=e.type==='checkbox'?e.checked:e.type==='number'||e.type==='range'?+e.value||0:e.value;
+  c.mensajes=c.mensajes.split('\n').map(s=>s.trim()).filter(Boolean);
+  c.segundos=Math.min(120,Math.max(3,c.segundos));
+  return c;
+}
+function show(){
+  if(!ready)return;
+  for(const w of frames)w.contentWindow.postMessage({canal:read(),imgs},location.origin);
+  for(const b of document.querySelectorAll('.img'))b.querySelector('button').disabled=!imgs[b.dataset.k];
+}
+function dirty(){$('save').disabled=false;$('st').textContent=t('Cambios sin guardar');show()}
+f.oninput=e=>{if(e.target.type!=='file')dirty()};
+function setLang(l){lang=l;document.documentElement.lang=l;walk(document.body)}
+$('idioma').onchange=()=>{setLang($('idioma').value);dirty()};
+f.onsubmit=e=>e.preventDefault();
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='listo')show()});
+/* Del audio subido se guarda solo el trozo elegido (hasta 10 s), en WAV para que suene igual en cualquier OBS. */
+const MAX=10, custom={gana:false,pierde:false}, blobs={}, src={};
+function toWav({b,start,len}){
+  const sr=b.sampleRate, ch=Math.min(2,b.numberOfChannels), from=Math.floor(start*sr), n=Math.min(b.length-from,Math.floor(len*sr));
+  const v=new DataView(new ArrayBuffer(44+n*ch*2)), str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+n*ch*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*ch*2,true);
+  const d=[...Array(ch).keys()].map(c=>b.getChannelData(c).subarray(from)), fi=sr*.005, fo=sr*.06; // fundidos cortos: sin chasquido en los cortes
+  for(let i=0,o=44;i<n;i++){const g=Math.min(1,i/fi,(n-1-i)/fo);for(let c=0;c<ch;c++,o+=2)v.setInt16(o,Math.max(-1,Math.min(1,d[c][i]*g))*32767,true)}
+  return new Blob([v],{type:'audio/wav'});
+}
+function peaks(b,w){
+  const d=b.getChannelData(0), step=d.length/w, out=[];
+  for(let x=0;x<w;x++){let p=0;const e=Math.min(d.length,(x+1)*step), inc=Math.max(1,Math.floor(step/200));for(let i=Math.floor(x*step);i<e;i+=inc)p=Math.max(p,Math.abs(d[i]));out.push(p)}
+  const m=Math.max(...out)||1;return out.map(p=>p/m);
+}
+const clock=t=>t>=60?Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'):t.toFixed(1)+' s';
+function drawTrim(box){
+  const t=src[box.dataset.k], q=c=>box.querySelector(c), cv=q('canvas'), g=cv.getContext('2d'), w=cv.width, h=cv.height, D=t.b.duration;
+  q('.rs').max=Math.max(0,D-.2);q('.rl').max=Math.min(MAX,D-t.start);q('.rs').value=t.start;q('.rl').value=t.len;
+  q('.os').textContent=clock(t.start);q('.ol').textContent=clock(t.len);
+  const x0=t.start/D*w, x1=Math.max(x0+3,(t.start+t.len)/D*w);
+  g.clearRect(0,0,w,h);g.fillStyle='rgba(25,200,255,.18)';g.fillRect(x0,0,x1-x0,h);
+  t.p.forEach((p,x)=>{g.fillStyle=x>=x0&&x<=x1?'#19c8ff':'#5d6b7c';const y=Math.max(2,p*(h-12));g.fillRect(x,(h-y)/2,1,y)});
+}
+function sndButtons(){for(const s of document.querySelectorAll('.snd'))s.querySelector('.def').disabled=!custom[s.dataset.k]}
+/* El audio queda abierto con una señal muda: si se abriera con cada sonido, se perdería el principio. */
+function makePlayer(){
+  const ac=new AudioContext(), mute=ac.createGain(), hum=ac.createConstantSource();
+  mute.gain.value=0;hum.connect(mute).connect(ac.destination);hum.start();
+  return{
+    ac, decode:async r=>ac.decodeAudioData(await r.arrayBuffer()),
+    play(buffer,volume,delay=.05){
+      const s=ac.createBufferSource(), g=ac.createGain();
+      s.buffer=buffer;g.gain.value=volume;s.connect(g).connect(ac.destination);s.start(ac.currentTime+delay);return s;
+    }
+  };
+}
+let playing, player;
+for(const box of document.querySelectorAll('.snd')){
+  const k=box.dataset.k, input=box.querySelector('[type=file]');
+  const trim=box.querySelector('.trim'), cv=trim.querySelector('canvas'), rs=trim.querySelector('.rs'), rl=trim.querySelector('.rl');
+  const cut=()=>{blobs[k]=toWav(src[k]);custom[k]=true;sndButtons();dirty()};
+  const move=(start,len)=>{
+    const t=src[k], D=t.b.duration;
+    t.start=Math.min(Math.max(0,start),Math.max(0,D-.2));t.len=Math.min(len,MAX,D-t.start);drawTrim(box);
+  };
+  input.onchange=async()=>{
+    const file=input.files[0];input.value='';
+    if(!file)return;
+    $('st').textContent=t('Abriendo el audio…');
+    try{
+      player??=makePlayer();
+      const b=await player.decode(file);
+      src[k]={b,start:0,len:Math.min(b.duration,b.duration>MAX?3:MAX),p:peaks(b,cv.width)};
+      trim.hidden=false;drawTrim(box);cut();
+    }catch{$('st').textContent=t('No se puede abrir ese audio. Prueba con un MP3 o un WAV.')}
+  };
+  rs.oninput=()=>move(+rs.value,src[k].len);rl.oninput=()=>move(src[k].start,+rl.value);rs.onchange=rl.onchange=cut;
+  const drag=e=>{const r=cv.getBoundingClientRect();move((e.clientX-r.left)/r.width*src[k].b.duration-src[k].len/2,src[k].len)};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag(e)};
+  cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))drag(e)};
+  cv.onpointerup=cut;
+  box.querySelector('.def').onclick=()=>{blobs[k]=null;custom[k]=false;delete src[k];trim.hidden=true;sndButtons();dirty()};
+  box.querySelector('.play').onclick=async()=>{
+    player??=makePlayer();await player.ac.resume();
+    const b=await player.decode(blobs[k]||await fetch(`/archivo/${k}?${blobs[k]===null?'original&':''}v=${Date.now()}`));
+    playing?.stop();playing=player.play(b,f.elements.volumen.value/100,.3);
+  };
+}
+/* Cualquier formato de imagen se convierte a PNG, sin pasar de 1920 px de ancho */
+async function toPng(file){
+  const b=await createImageBitmap(file), k=Math.min(1,1920/b.width), c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));
+  c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/png');
+}
+for(const box of document.querySelectorAll('.img')){
+  const k=box.dataset.k, input=box.querySelector('input');
+  input.onchange=async()=>{
+    if(!input.files[0])return;
+    try{imgs[k]=await toPng(input.files[0]);changed[k]=true;dirty()}
+    catch{$('st').textContent=t('No se puede abrir esa imagen. Prueba con un PNG o un JPG.')}
+    input.value='';
+  };
+  box.querySelector('button').onclick=()=>{imgs[k]=null;changed[k]=true;dirty()};
+}
+const send=async(url,o)=>{const r=await fetch(url,o);if(!r.ok)throw r.status};
+$('save').onclick=async()=>{
+  $('save').disabled=true;
+  try{
+    for(const k of Object.keys(blobs)){
+      await send('/archivo/'+k,blobs[k]?{method:'PUT',body:blobs[k]}:{method:'DELETE'});
+      delete blobs[k];
+    }
+    for(const k of Object.keys(changed)){
+      if(imgs[k])await send('/archivo/'+k,{method:'PUT',body:await (await fetch(imgs[k])).blob()});
+      else await send('/archivo/'+k,{method:'DELETE'});
+      delete changed[k];
+    }
+    await send('/canal',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(read())});
+    $('st').textContent=t('Guardado. OBS se actualiza solo.');
+  }catch{$('save').disabled=false;$('st').textContent=t('No se ha podido guardar. Comprueba que el programa sigue abierto.')}
+};
+(async()=>{
+  const r=await (await fetch('/canal')).json();
+  if(!r.canal.idioma){ // primera vez: el idioma del navegador
+    r.canal.idioma=/^(es|ca|gl|eu)\b/.test(navigator.language)?'es':'en';lang=r.canal.idioma;
+    r.canal.nombre=t(r.canal.nombre);r.canal.mensajes=r.canal.mensajes.map(t);
+  }
+  setLang(r.canal.idioma);
+  for(const e of f.elements)if(e.name){const v=r.canal[e.name];if(e.type==='checkbox')e.checked=v;else e.value=Array.isArray(v)?v.join('\n'):v}
+  for(const k in imgs)if(r[k])imgs[k]=location.origin+'/archivo/'+k+'?v='+Date.now();
+  for(const k in custom)custom[k]=r[k];
+  sndButtons();ready=true;show();
+})();
+/* ¿Hay versión nueva? Se pregunta a GitHub al abrir esta página. Si falla o no hay internet, no se dice nada. */
+(async()=>{
+  const {version,repo}=await (await fetch('/version')).json();
+  $('ver').textContent=t('Versión')+' '+version;
+  if(!repo)return;
+  const num=t=>(/^v?(\d+)\.(\d+)\.(\d+)/.exec(t)||[]).slice(1).map(Number);
+  const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+  const r=await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`);
+  if(!r.ok)return;
+  const all=(await r.json()).filter(x=>!x.draft&&num(x.tag_name).length===3), stable=all.filter(x=>!x.prerelease);
+  // Las beta solo se ofrecen mientras no exista ninguna versión estable
+  const last=(stable.length?stable:all).sort((a,b)=>cmp(num(b.tag_name),num(a.tag_name)))[0];
+  if(!last||cmp(num(last.tag_name),num(version))<=0||!last.html_url.startsWith('https://github.com/'))return;
+  const u=$('upd');u.querySelector('span').textContent=t('Hay una versión nueva:')+' '+num(last.tag_name).join('.');u.querySelector('a').href=last.html_url;u.hidden=false;
+})().catch(()=>{});
+</script></html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>PitBanner</title>
+<style>
+/* Todo se mide en vw: la barra se adapta al ancho de la fuente de OBS. Los colores se cambian en /config. */
+:root{--neon:#19c8ff;--bg:rgba(6,12,24,.9);--line:rgba(255,255,255,.14);--dim:color-mix(in srgb,var(--text) 68%,transparent);--good:#4be38a;--bad:#ff6b6b;--text:#fff}
+*{box-sizing:border-box;margin:0}
+body{overflow:hidden;background:transparent;color:var(--text);font-family:Bahnschrift,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#bar{display:flex;height:7.3vw;background:var(--bg);border-top:.2vw solid var(--neon);transition:opacity .4s}
+#bar.off{opacity:0}
+#bar,#idle{position:absolute;top:0;left:0;width:100%}
+#idle{height:7.3vw;background:var(--bg);border-top:.2vw solid var(--neon);display:flex;align-items:center;gap:1.6vw;padding:0 2vw;overflow:hidden;transition:opacity .4s}
+#idle.off{opacity:0}
+#logo{height:5.8vw}
+#banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#idle [hidden],#idle[hidden]{display:none}
+#chan{font-size:3.4vw;font-weight:700;color:var(--neon);white-space:nowrap}
+#msg{margin-left:auto;font-size:2.3vw;font-weight:600;white-space:nowrap;transition:opacity .5s}
+#bar>div{padding:0 1.1vw;display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--line);min-width:0;flex:none}
+#bar>div[hidden]{display:none}
+#bar>.rival{flex:1}
+#bar>div:first-child{width:19vw;border:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:1vw}
+.pos{font-size:5.2vw;font-weight:700;line-height:1;color:var(--neon)}
+.of{font-size:1.7vw;color:var(--dim)}
+.gain{font-size:1.5vw;font-weight:700;white-space:nowrap}
+.lab{font-size:1.15vw;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{font-size:1.75vw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:baseline;gap:.8vw;white-space:nowrap}
+.gap{font-size:2.5vw;font-weight:700;line-height:1.1}
+.tr{font-size:1.25vw;font-weight:600}
+.big{font-size:2.5vw;font-weight:700;line-height:1.15;white-space:nowrap}
+.good{color:var(--good)}.bad{color:var(--bad)}
+</style>
+<div id="idle" class="off"><img id="logo" alt="" hidden><div id="chan"></div><div id="msg"></div><img id="banner" alt="" hidden></div>
+<div id="bar" class="off">
+  <div><span class="pos" id="pos"></span><span><div class="of" id="of"></div><div class="gain" id="gain"></div></span></div>
+  <div id="ahead" class="rival"></div><div id="behind" class="rival"></div>
+  <div id="bLast" style="width:13vw"><div class="lab" id="l1"></div><div class="big" id="last"></div><div class="lab" id="best"></div></div>
+  <div id="bRem" style="width:11vw"><div class="lab" id="rl"></div><div class="big" id="rem"></div><div class="lab" id="type"></div></div>
+  <div id="bInc" style="width:9.5vw;margin-left:auto"><div class="lab" id="l2"></div><div class="big" id="inc"></div></div>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+const EN={'Delante':'Ahead','Detrás':'Behind','¡Vas líder!':'You lead!','Nadie detrás':'Nobody behind','Sin tiempo aún':'No time yet','En boxes':'In pits',
+'▲ le recortas':"▲ you're gaining",'▲ te recorta':'▲ closing in','▼ se escapa':'▼ pulling away','▼ le sacas más':'▼ falling back','vuelta':'lap','vueltas':'laps',
+'Última vuelta':'Last lap','Mejor':'Best','Incidentes':'Incidents','de':'of','Vuelta':'Lap','Quedan':'Time left','Fin de carrera':'Race over','META':'FINISH',
+'Carrera':'Race','Práctica':'Practice','Clasificación':'Qualifying','Tu canal':'Your channel','twitch.tv/tu_canal':'twitch.tv/your_channel'};
+let lang='es';const t=x=>lang==='en'&&EN[x]||x;
+const auto=()=>/^(es|ca|gl|eu)\b/.test(navigator.language)?'es':'en';
+const $=id=>document.getElementById(id), set=(id,t)=>{$(id).textContent=t};
+const lap=s=>{if(s==null)return'–';const ms=Math.round(s*1000),m=Math.floor(ms/60000);return m+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0')};
+const el=(c,t)=>{const e=document.createElement('div');e.className=c;e.textContent=t;return e};
+function rival(id,title,r,none,race){
+  const box=$(id);
+  if(!r){box.replaceChildren(el('lab',title),el('name',none));return}
+  const row=el('row','');
+  const g=r.laps?`${r.laps} ${t(r.laps>1?'vueltas':'vuelta')}`:r.gap==null?'–':r.gap.toFixed(race?1:3)+' s';
+  row.append(el('gap',g));
+  if(r.pit)row.append(el('tr',t('En boxes')));
+  else if(r.trend!=null&&Math.abs(r.trend)>=.2){
+    const closing=r.trend<0, good=closing===(id==='ahead');
+    row.append(el('tr '+(good?'good':'bad'),t(closing?(id==='ahead'?'▲ le recortas':'▲ te recorta'):(id==='ahead'?'▼ se escapa':'▼ le sacas más'))));
+  }
+  box.replaceChildren(el('lab',`${title} · P${r.pos} · #${r.number}`),el('name',r.name),row);
+}
+function draw(d){
+  const race=d.type==='Carrera';
+  const show=d.on&&!q.has('banner')&&(race||cfg.practica&&!q.has('solocarrera'));
+  $('bar').classList.toggle('off',!show);$('idle').classList.toggle('off',show);
+  if(!show)return;
+  set('pos',d.pos?'P'+d.pos:'P–');set('of',t('de')+' '+d.of);
+  const g=d.gained;
+  set('gain',!g?'':(g>0?'▲ ':'▼ ')+Math.abs(g));$('gain').className='gain '+(g>0?'good':'bad');
+  rival('ahead',t('Delante'),d.ahead,t(d.pos===1?'¡Vas líder!':'Sin tiempo aún'),race);
+  rival('behind',t('Detrás'),d.behind,t(d.pos?'Nadie detrás':'Sin tiempo aún'),race);
+  set('last',lap(d.last));set('best',t('Mejor')+' '+lap(d.best));
+  set('rl',t(d.remainLabel));set('rem',t(d.remain));set('type',d.finished?'':t(d.type));set('l1',t('Última vuelta'));set('l2',t('Incidentes'));
+  set('inc',d.incidents+'x'+(d.incidentLimit?'/'+d.incidentLimit:''));
+}
+let cfg={practica:true}, version=null, timer=null, latest={on:false};
+/* c = configuración; imgs = {logo, banner} con la URL de cada imagen o null */
+function apply(c,imgs){
+  cfg=c;lang=c.idioma||auto();document.documentElement.lang=lang;
+  if(!c.idioma)c={...c,nombre:t(c.nombre),mensajes:c.mensajes.map(t)};
+  const css=document.documentElement.style, n=parseInt(c.fondo.slice(1),16);
+  css.setProperty('--neon',c.acento);css.setProperty('--text',c.texto);
+  css.setProperty('--bg',`rgba(${n>>16},${n>>8&255},${n&255},${c.opacidad/100})`);
+  for(const[id,on]of Object.entries({ahead:c.delante,behind:c.detras,bLast:c.ultima,bRem:c.restante,bInc:c.incidentes}))$(id).hidden=!on;
+  for(const k of['logo','banner']){$(k).hidden=!imgs[k];if(imgs[k]&&$(k).src!==imgs[k])$(k).src=imgs[k]}
+  const m=c.mensajes;let i=0;
+  set('chan',c.nombre);set('msg',m[0]||'');$('msg').style.opacity=1;clearInterval(timer);
+  if(m.length>1)timer=setInterval(()=>{$('msg').style.opacity=0;setTimeout(()=>{set('msg',m[i=(i+1)%m.length]);$('msg').style.opacity=1},500)},c.segundos*1000);
+  draw(latest);
+}
+async function load(v){
+  const r=await (await fetch('/canal')).json();
+  const url=k=>r[k]?`${location.origin}/archivo/${k}?v=${v}`:null;
+  if(player)for(const k of['gana','pierde'])fetch(`/archivo/${k}?v=${v}`).then(player.decode).then(b=>{sounds[k]=b}).catch(()=>{delete sounds[k]})
+  apply(r.canal,{logo:url('logo'),banner:url('banner')});
+}
+/* El audio queda abierto con una señal muda: si se abriera con cada sonido, se perdería el principio. */
+function makePlayer(){
+  const ac=new AudioContext(), mute=ac.createGain(), hum=ac.createConstantSource();
+  mute.gain.value=0;hum.connect(mute).connect(ac.destination);hum.start();
+  return{
+    ac, decode:async r=>ac.decodeAudioData(await r.arrayBuffer()),
+    play(buffer,volume,delay=.05){
+      const s=ac.createBufferSource(), g=ac.createGain();
+      s.buffer=buffer;g.gain.value=volume;s.connect(g).connect(ac.destination);s.start(ac.currentTime+delay);return s;
+    }
+  };
+}
+/* Suena al ganar o perder una posición. El primer dato tras conectar solo sirve de referencia. */
+const sounds={}, player=q.has('preview')||q.has('banner')?null:makePlayer();let lastEvent=null;
+function ring(d){
+  const old=lastEvent;lastEvent=d.event;
+  if(old===null||d.event===old||!d.on||preview||q.has('banner'))return;
+  const b=sounds[d.eventGood?'gana':'pierde'];
+  if(!b||!(d.eventGood?cfg.sonidoGana:cfg.sonidoPierde))return;
+  player.ac.resume();
+  if(player.ac.state==='running')player.play(b,cfg.volumen/100); // un navegador normal lo bloquea hasta que haces clic; OBS no
+}
+/* La página de configuración enseña aquí los cambios antes de guardarlos */
+const preview=q.has('preview');
+if(preview){addEventListener('message',e=>{if(e.origin===location.origin&&e.data.canal)apply(e.data.canal,e.data.imgs)});parent.postMessage('listo',location.origin)}
+const es=new EventSource('/stream'+(q.has('demo')?'?demo':''));
+es.onmessage=e=>{const m=JSON.parse(e.data);latest=m.data;ring(latest);if(m.v!==version&&!preview)load(version=m.v).catch(()=>{version=null});draw(latest)};
+es.onerror=()=>{lastEvent=null;draw(latest={on:false})};
+</script></html>
