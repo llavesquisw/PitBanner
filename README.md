@@ -28,7 +28,6 @@ La configuración se guarda en `%APPDATA%\PitBanner`, así que actualizar el pro
 ## Sacar el .exe para otros streamers
 Haz doble clic en `crear-exe.bat`. Necesita internet la primera vez. El resultado es `dist\PitBanner.exe`:
 un solo archivo que funciona sin instalar .NET. Sale sin configurar y la primera vez abre la página de configuración.
-El `canal.json` de esta carpeta es la configuración inicial de gabos_show y no se incluye.
 
 ## Publicar una versión nueva
 1. Pon tu repositorio en `Repo`, al principio de `Program.cs` (solo la primera vez).
