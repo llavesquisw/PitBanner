@@ -36,3 +36,5 @@ un solo archivo que funciona sin instalar .NET. Sale sin configurar y la primera
 4. Crea una Release en GitHub con la etiqueta `v` + ese número (por ejemplo `v1.2.0`) y adjunta `PitBanner.exe`.
 
 Quien tenga una versión anterior verá el aviso al abrir la página de configuración. No se actualiza solo.
+
+Creado por Gabriel Llaves Quiñones (llavesquisw)
