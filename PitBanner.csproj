@@ -26,7 +26,7 @@
     <EmbeddedResource Include="icono.ico" LogicalName="icono.ico" />
     <EmbeddedResource Include="gana.wav" LogicalName="gana.wav" />
     <EmbeddedResource Include="pierde.wav" LogicalName="pierde.wav" />
-    <!-- canal.json es la configuración de gabos_show: no va en el .exe que se reparte -->
+    <!-- canal.json es la configuración de ejemplo": no va en el .exe que se reparte -->
     <Content Update="canal.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>
