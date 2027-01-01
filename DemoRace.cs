@@ -27,12 +27,12 @@ class DemoRace
         {
             SessionNum = (int)(time / total), SessionType = "Race", Me = 4, Time = time % total,
             State = t < 0 ? 3 : pos.Max() >= Laps ? 5 : 4,
-            LapsTotal = Laps, Incidents = (int)Math.Clamp(t / 60, 0, 4), IncidentLimit = "17", EstLap = LapTime,
+            LapsTotal = Laps, Incidents = t < 20 ? 0 : t < 50 ? 1 : 5, IncidentLimit = "17", EstLap = LapTime,
             Pct = pos.Select(p => (float)(p - Math.Floor(p))).ToArray(),
             Lap = pos.Select(p => (int)Math.Floor(p) + 1).ToArray(),
             ClassPos = rank, Surface = Enumerable.Repeat(3, Cars).ToArray(), Pit = new bool[Cars],
             Last = pos.Select((p, i) => p < 1 ? -1f : (float)(LapTime + i * .05 + .4 * Math.Sin(Math.Floor(p) * 2 + i))).ToArray(),
-            Best = pos.Select((p, i) => p < 1 ? -1f : (float)(LapTime + i * .05 - .4)).ToArray(),
+            Best = pos.Select((p, i) => p < 1 ? -1f : (float)(LapTime + i * .05 - (p < 3 ? .2 : .4))).ToArray(),
             Drivers = drivers
         };
     }

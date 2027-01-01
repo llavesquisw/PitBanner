@@ -51,15 +51,15 @@ app.MapGet("/canal", (HttpContext ctx) =>
 {
     ctx.Response.Headers.CacheControl = "no-store";
     return Results.Json(new { Canal = store.Load(), Logo = store.Custom("logo") != null, Banner = store.Custom("banner") != null,
-        Gana = store.Custom("gana") != null, Pierde = store.Custom("pierde") != null }, json);
+        Propios = Store.Sounds.Where(s => store.Custom(s) != null) }, json);
 });
 app.MapGet("/version", () => Results.Json(new { Version = version, Repo }, json));
 app.MapPut("/canal", (Canal canal) => { store.Save(canal); return Results.NoContent(); });
-// Archivos propios del streamer: logo, banner, gana (adelantas) y pierde (te adelantan)
+// Archivos propios del streamer: logo, banner y los sonidos de Store.Sounds
 app.MapGet("/archivo/{name}", (string name, HttpContext ctx) =>
 {
     ctx.Response.Headers.CacheControl = "no-store";
-    var sound = name is "gana" or "pierde";
+    var sound = Store.Sounds.Contains(name);
     if (!ctx.Request.Query.ContainsKey("original") && store.Custom(name) is { } path) return Results.File(path, sound ? "audio/wav" : "image/png");
     return sound ? Results.Stream(typeof(Feed).Assembly.GetManifestResourceStream(name + ".wav")!, "audio/wav") : Results.NotFound();
 });

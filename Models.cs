@@ -14,10 +14,13 @@ class Frame
 
 record Neighbor(int Pos, string Number, string Name, double? Gap, int Laps, double? Trend, bool Pit);
 
+/// Kind es el nombre del sonido: gana, pierde, choque, salida, mejor o meta.
+record SoundEvent(int Id, string Kind);
+
 record Overlay(bool On, string Type = "", int Pos = 0, int Of = 0, int? Gained = null,
     Neighbor? Ahead = null, Neighbor? Behind = null, double? Last = null, double? Best = null,
     string Remain = "", string RemainLabel = "", int Incidents = 0, string IncidentLimit = "", bool Finished = false,
-    int Event = 0, bool EventGood = false) // Event sube con cada cambio de posición confirmado
+    SoundEvent[]? Events = null) // los últimos sucesos; el Id no se repite nunca
 {
     public static readonly Overlay Off = new(false);
 }

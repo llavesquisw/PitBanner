@@ -22,7 +22,11 @@ class RaceEngine
     (Neighbor? Ahead, Neighbor? Behind)? frozen;
     int confirmedPos, candidatePos, eventId;
     double candidateSince;
-    bool eventGood;
+    SoundEvent[] events = [];
+    int lastIncidents = -1, incidentPoints, incidentLevel;
+    double incidentTime, incidentPlayed;
+    double? incidentPending;
+    float lastBest;
 
     public Overlay Update(Frame f)
     {
@@ -49,14 +53,19 @@ class RaceEngine
         }
 
         // Al cruzar la meta se congelan las diferencias: en la vuelta de enfriamiento ya no significan nada.
+        var wasFinished = frozen != null;
         var finished = race && (frozen != null || f.State >= 5 && crossedLine >= f.Time - 1);
         if (finished) (ahead, behind) = frozen ??= (ahead, behind);
+        if (finished && !wasFinished) Emit("meta");
+
+        DetectIncident(f.Incidents, f.Time);
+        DetectBest(f.Best[f.Me], finished);
 
         var (remain, label) = Remaining(f, finished);
         return new Overlay(true, race ? "Carrera" : f.SessionType.Contains("Qual") ? "Clasificación" : "Práctica",
             i + 1, rivals.Count, racing && startPos > 0 && i >= 0 ? startPos - (i + 1) : null, ahead, behind,
             Lap(f.Last, f.Me), Lap(f.Best, f.Me), remain, label, f.Incidents,
-            int.TryParse(f.IncidentLimit, out _) ? f.IncidentLimit : "", finished, eventId, eventGood);
+            int.TryParse(f.IncidentLimit, out _) ? f.IncidentLimit : "", finished, events);
     }
 
     /// Una posición cuenta cuando se mantiene 1,5 s: yendo en paralelo no debe sonar una y otra vez.
@@ -64,8 +73,40 @@ class RaceEngine
     {
         if (pos != candidatePos) (candidatePos, candidateSince) = (pos, now);
         if (pos == confirmedPos || now - candidateSince < 1.5) return;
-        if (confirmedPos > 0) { eventId++; eventGood = pos < confirmedPos; }
+        if (confirmedPos > 0) Emit(pos < confirmedPos ? "gana" : "pierde");
         confirmedPos = pos;
+    }
+
+    void Emit(string kind) => events = [.. events.TakeLast(7), new(++eventId, kind)];
+
+    /// iRacing suma 1x al salirse, 2x por trompo o muro y 4x por golpe con otro coche, y si en nada pasa algo peor
+    /// sube el mismo incidente (2x -> 4x). Por eso un 1x espera un momento, por si acaba en choque.
+    void DetectIncident(int total, double now)
+    {
+        var added = total - lastIncidents;
+        var first = lastIncidents < 0;
+        lastIncidents = total;
+        if (!first && added > 0)
+        {
+            if (now - incidentTime > 1.5) incidentPoints = 0;
+            incidentTime = now;
+            incidentPoints += added;
+            incidentPending ??= now + 0.6;
+        }
+        if (incidentPending == null || incidentPoints < 2 && now < incidentPending) return;
+        incidentPending = null;
+        var level = incidentPoints >= 2 ? 2 : 1;
+        if (level <= incidentLevel && now - incidentPlayed < 4) return; // sigue siendo el mismo golpe
+        (incidentLevel, incidentPlayed) = (level, now);
+        Emit(level == 2 ? "choque" : "salida");
+    }
+
+    /// Solo suena si ya tenías un tiempo en esta sesión y lo mejoras. Al acabar la carrera manda el sonido de meta.
+    void DetectBest(float best, bool finished)
+    {
+        if (best <= 0) return;
+        if (lastBest > 0 && best < lastBest - 0.0005f && !finished) Emit("mejor");
+        lastBest = best;
     }
 
     void Reset(Frame f)
@@ -73,6 +114,8 @@ class RaceEngine
         cars.Clear(); trends.Clear();
         session = f.SessionNum; prevState = 0; startPos = 0; crossedLine = -99; frozen = null;
         confirmedPos = candidatePos = 0;
+        lastIncidents = -1; incidentPoints = incidentLevel = 0; incidentTime = incidentPlayed = -99; incidentPending = null;
+        lastBest = 0;
     }
 
     void Track(Frame f)

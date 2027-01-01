@@ -11,7 +11,7 @@
     <ApplicationIcon>icono.ico</ApplicationIcon>
     <Product>PitBanner</Product>
     <AssemblyTitle>PitBanner</AssemblyTitle>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
   </PropertyGroup>
   <!-- Al generar el .exe: un único archivo, con todo dentro -->
   <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
@@ -26,7 +26,11 @@
     <EmbeddedResource Include="icono.ico" LogicalName="icono.ico" />
     <EmbeddedResource Include="gana.wav" LogicalName="gana.wav" />
     <EmbeddedResource Include="pierde.wav" LogicalName="pierde.wav" />
-    <!-- canal.json es la configuración de gabos_show: no va en el .exe que se reparte -->
+    <EmbeddedResource Include="choque.wav" LogicalName="choque.wav" />
+    <EmbeddedResource Include="salida.wav" LogicalName="salida.wav" />
+    <EmbeddedResource Include="mejor.wav" LogicalName="mejor.wav" />
+    <EmbeddedResource Include="meta.wav" LogicalName="meta.wav" />
+    <!-- canal.json es la configuración de ejemplo": no va en el .exe que se reparte -->
     <Content Update="canal.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

@@ -21,6 +21,10 @@ class Canal
 
     public bool SonidoGana { get; set; } = true;
     public bool SonidoPierde { get; set; } = true;
+    public bool SonidoChoque { get; set; } = true;
+    public bool SonidoSalida { get; set; } // apagado de serie: un 1x cae cada dos por tres
+    public bool SonidoMejor { get; set; } = true;
+    public bool SonidoMeta { get; set; } = true;
     public int Volumen { get; set; } = 60;
 
     public Canal Clean()
@@ -41,7 +45,9 @@ class Canal
 /// Guarda la configuración en %APPDATA%\PitBanner, para que actualizar el programa no la borre.
 class Store
 {
-    static readonly Dictionary<string, string> Files = new() { ["logo"] = ".png", ["banner"] = ".png", ["gana"] = ".wav", ["pierde"] = ".wav" };
+    public static readonly string[] Sounds = ["gana", "pierde", "choque", "salida", "mejor", "meta"];
+    static readonly Dictionary<string, string> Files =
+        Sounds.ToDictionary(s => s, _ => ".wav").Append(new("logo", ".png")).Append(new("banner", ".png")).ToDictionary();
     readonly string dir;
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 

@@ -94,7 +94,7 @@ function apply(c,imgs){
 async function load(v){
   const r=await (await fetch('/canal')).json();
   const url=k=>r[k]?`${location.origin}/archivo/${k}?v=${v}`:null;
-  if(player)for(const k of['gana','pierde'])fetch(`/archivo/${k}?v=${v}`).then(player.decode).then(b=>{sounds[k]=b}).catch(()=>{delete sounds[k]})
+  if(player)for(const k of['gana','pierde','choque','salida','mejor','meta'])fetch(`/archivo/${k}?v=${v}`).then(player.decode).then(b=>{sounds[k]=b}).catch(()=>{delete sounds[k]})
   apply(r.canal,{logo:url('logo'),banner:url('banner')});
 }
 /* El audio queda abierto con una señal muda: si se abriera con cada sonido, se perdería el principio. */
@@ -109,15 +109,19 @@ function makePlayer(){
     }
   };
 }
-/* Suena al ganar o perder una posición. El primer dato tras conectar solo sirve de referencia. */
+/* Un sonido por suceso: puesto ganado o perdido, choque, salida de pista, mejor vuelta y meta. El primer dato tras conectar solo sirve de referencia. */
 const sounds={}, player=q.has('preview')||q.has('banner')?null:makePlayer();let lastEvent=null;
 function ring(d){
-  const old=lastEvent;lastEvent=d.event;
-  if(old===null||d.event===old||!d.on||preview||q.has('banner'))return;
-  const b=sounds[d.eventGood?'gana':'pierde'];
-  if(!b||!(d.eventGood?cfg.sonidoGana:cfg.sonidoPierde))return;
-  player.ac.resume();
-  if(player.ac.state==='running')player.play(b,cfg.volumen/100); // un navegador normal lo bloquea hasta que haces clic; OBS no
+  if(!d.on){lastEvent=null;return}
+  const old=lastEvent, list=d.events||[];
+  lastEvent=list.length?list[list.length-1].id:0;
+  if(old===null||preview||q.has('banner'))return;
+  for(const e of list){
+    const b=sounds[e.kind];
+    if(e.id<=old||!b||!cfg['sonido'+e.kind[0].toUpperCase()+e.kind.slice(1)])continue;
+    player.ac.resume();
+    if(player.ac.state==='running')player.play(b,cfg.volumen/100); // un navegador normal lo bloquea hasta que haces clic; OBS no
+  }
 }
 /* La página de configuración enseña aquí los cambios antes de guardarlos */
 const preview=q.has('preview');

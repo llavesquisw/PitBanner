@@ -15,7 +15,8 @@ Barra para OBS: en pista muestra los tiempos de iRacing y, fuera de pista, el ba
 3. En OBS: Fuentes > + > Navegador, URL `http://localhost:8770`, ancho 1920, alto 141.
 
 Puedes subir un audio entero y elegir el trozo (hasta 10 segundos) en la propia página.
-Los sonidos de ganar o perder posición salen de esa misma fuente de navegador. Para tenerlos en el mezclador de OBS
+Suena al ganar o perder posición, al chocar o hacer un trompo, al salirte de la pista (apagado de serie), al mejorar tu vuelta y al cruzar la meta.
+Los sonidos salen de esa misma fuente de navegador. Para tenerlos en el mezclador de OBS
 con su propio volumen, marca "Controlar audio a través de OBS" en las propiedades de la fuente.
 
 Los cambios que guardes salen en OBS al momento. Si el hueco es más estrecho, baja el ancho de la fuente
@@ -28,7 +29,6 @@ La configuración se guarda en `%APPDATA%\PitBanner`, así que actualizar el pro
 ## Sacar el .exe para otros streamers
 Haz doble clic en `crear-exe.bat`. Necesita internet la primera vez. El resultado es `dist\PitBanner.exe`:
 un solo archivo que funciona sin instalar .NET. Sale sin configurar y la primera vez abre la página de configuración.
-El `canal.json` de esta carpeta es la configuración inicial de gabos_show y no se incluye.
 
 ## Publicar una versión nueva
 1. Pon tu repositorio en `Repo`, al principio de `Program.cs` (solo la primera vez).
@@ -37,3 +37,5 @@ El `canal.json` de esta carpeta es la configuración inicial de gabos_show y no 
 4. Crea una Release en GitHub con la etiqueta `v` + ese número (por ejemplo `v1.2.0`) y adjunta `PitBanner.exe`.
 
 Quien tenga una versión anterior verá el aviso al abrir la página de configuración. No se actualiza solo.
+
+Creado por Gabriel Llaves Quiñones (llavesquisw)

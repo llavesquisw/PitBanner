@@ -20,6 +20,7 @@ button,.file{display:inline-block;margin:0;padding:8px 14px;border:1px solid var
 button:hover,.file:hover{border-color:var(--dim)}button:disabled{opacity:.5;cursor:default}
 .file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:2px solid var(--acc)}
 .img,.snd{margin-bottom:20px}.trim{margin-top:8px}.trim[hidden]{display:none}.trim canvas{display:block;width:100%;height:70px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:8px;cursor:pointer;touch-action:none}
+.wide{grid-column:1/-1}#snds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:4px 32px}.wide>label{max-width:420px}
 .snd button,.snd .file{margin-bottom:6px}.img p{margin-bottom:8px;font-size:14px}
 code{background:var(--panel);padding:3px 8px;border-radius:4px}
 #save{background:var(--acc);border-color:var(--acc);color:#04121a;font-weight:600}
@@ -54,15 +55,8 @@ footer div{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;gap:16p
 <label class="c"><input type="checkbox" name="restante">Vueltas o tiempo restante</label>
 <label class="c"><input type="checkbox" name="incidentes">Incidentes</label>
 <label class="c"><input type="checkbox" name="practica">Mostrar tiempos también en práctica y clasificación</label></section>
-<section><h2>Sonidos en carrera</h2>
-<div class="snd" data-k="gana"><label class="c"><input type="checkbox" name="sonidoGana">Cuando ganas una posición</label><button type="button" class="play">Probar</button> <label class="file">Elegir audio<input type="file" accept="audio/*"></label> <button type="button" class="def">Restaurar</button>
-<div class="trim" hidden><canvas width="660" height="140" aria-hidden="true"></canvas>
-<label>Empieza en <output class="os"></output><input type="range" class="rs" min="0" step="0.05"></label>
-<label>Dura <output class="ol"></output><input type="range" class="rl" min="0.2" step="0.05"></label></div></div>
-<div class="snd" data-k="pierde"><label class="c"><input type="checkbox" name="sonidoPierde">Cuando pierdes una posición</label><button type="button" class="play">Probar</button> <label class="file">Elegir audio<input type="file" accept="audio/*"></label> <button type="button" class="def">Restaurar</button>
-<div class="trim" hidden><canvas width="660" height="140" aria-hidden="true"></canvas>
-<label>Empieza en <output class="os"></output><input type="range" class="rs" min="0" step="0.05"></label>
-<label>Dura <output class="ol"></output><input type="range" class="rl" min="0.2" step="0.05"></label></div></div>
+<section class="wide"><h2>Sonidos</h2>
+<div id="snds"></div>
 <label>Volumen<input type="range" name="volumen" min="0" max="100"></label></section>
 </form></main>
 <footer><div><button id="save" disabled>Guardar</button><span id="st" role="status"></span><span id="ver"></span></div></footer>
@@ -73,7 +67,7 @@ const EN={'En OBS, añade una fuente Navegador de 1920 x 141 con esta URL:':'In 
 'Banner: ocupa toda la barra fuera de pista y tapa el nombre y los mensajes. Tamaño ideal: 1920 x 141.':'Banner: fills the whole bar off track and covers the name and messages. Ideal size: 1920 x 141.','Elegir banner':'Choose banner',
 'Colores':'Colours','Color principal':'Main colour','Texto':'Text','Fondo':'Background','Opacidad del fondo':'Background opacity',
 'Qué se ve en pista':'What shows on track','Piloto de delante':'Driver ahead','Piloto de detrás':'Driver behind','Última y mejor vuelta':'Last and best lap','Vueltas o tiempo restante':'Laps or time left','Incidentes':'Incidents','Mostrar tiempos también en práctica y clasificación':'Also show times in practice and qualifying',
-'Sonidos en carrera':'Race sounds','Cuando ganas una posición':'When you gain a position','Cuando pierdes una posición':'When you lose a position','Probar':'Play','Elegir audio':'Choose audio','Restaurar':'Reset','Empieza en':'Starts at','Dura':'Lasts','Volumen':'Volume',
+'Sonidos':'Sounds','Cuando chocas o haces un trompo':'When you crash or spin','Cuando te sales de la pista':'When you go off track','Cuando haces tu mejor vuelta':'When you set your best lap','Cuando cruzas la meta':'When you finish the race','Cuando ganas una posición':'When you gain a position','Cuando pierdes una posición':'When you lose a position','Probar':'Play','Elegir audio':'Choose audio','Restaurar':'Reset','Empieza en':'Starts at','Dura':'Lasts','Volumen':'Volume',
 'Guardar':'Save','Cambios sin guardar':'Unsaved changes','Guardado. OBS se actualiza solo.':'Saved. OBS updates by itself.','No se ha podido guardar. Comprueba que el programa sigue abierto.':"Couldn't save. Check that PitBanner is still open.",
 'No se puede abrir esa imagen. Prueba con un PNG o un JPG.':"Can't open that image. Try a PNG or JPG.",'Abriendo el audio…':'Opening the audio…','No se puede abrir ese audio. Prueba con un MP3 o un WAV.':"Can't open that audio. Try an MP3 or WAV.",
 'Versión':'Version','Hay una versión nueva:':'New version available:','Ver y descargar':'View and download','twitch.tv/tu_canal':'twitch.tv/your_channel'};
@@ -110,8 +104,13 @@ function setLang(l){lang=l;document.documentElement.lang=l;walk(document.body)}
 $('idioma').onchange=()=>{setLang($('idioma').value);dirty()};
 f.onsubmit=e=>e.preventDefault();
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='listo')show()});
+const SOUNDS={gana:'Cuando ganas una posición',pierde:'Cuando pierdes una posición',choque:'Cuando chocas o haces un trompo',salida:'Cuando te sales de la pista',mejor:'Cuando haces tu mejor vuelta',meta:'Cuando cruzas la meta'};
+$('snds').innerHTML=Object.entries(SOUNDS).map(([k,label])=>`<div class="snd" data-k="${k}"><label class="c"><input type="checkbox" name="sonido${k[0].toUpperCase()+k.slice(1)}"><span>${label}</span></label><button type="button" class="play">Probar</button> <label class="file">Elegir audio<input type="file" accept="audio/*"></label> <button type="button" class="def">Restaurar</button>
+<div class="trim" hidden><canvas width="660" height="140" aria-hidden="true"></canvas>
+<label>Empieza en <output class="os"></output><input type="range" class="rs" min="0" step="0.05"></label>
+<label>Dura <output class="ol"></output><input type="range" class="rl" min="0.2" step="0.05"></label></div></div>`).join('');
 /* Del audio subido se guarda solo el trozo elegido (hasta 10 s), en WAV para que suene igual en cualquier OBS. */
-const MAX=10, custom={gana:false,pierde:false}, blobs={}, src={};
+const MAX=10, custom={}, blobs={}, src={};
 function toWav({b,start,len}){
   const sr=b.sampleRate, ch=Math.min(2,b.numberOfChannels), from=Math.floor(start*sr), n=Math.min(b.length-from,Math.floor(len*sr));
   const v=new DataView(new ArrayBuffer(44+n*ch*2)), str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
@@ -222,7 +221,7 @@ $('save').onclick=async()=>{
   setLang(r.canal.idioma);
   for(const e of f.elements)if(e.name){const v=r.canal[e.name];if(e.type==='checkbox')e.checked=v;else e.value=Array.isArray(v)?v.join('\n'):v}
   for(const k in imgs)if(r[k])imgs[k]=location.origin+'/archivo/'+k+'?v='+Date.now();
-  for(const k in custom)custom[k]=r[k];
+  for(const k in SOUNDS)custom[k]=r.propios.includes(k);
   sndButtons();ready=true;show();
 })();
 /* ¿Hay versión nueva? Se pregunta a GitHub al abrir esta página. Si falla o no hay internet, no se dice nada. */
